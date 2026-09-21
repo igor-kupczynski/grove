@@ -20,10 +20,24 @@ Git Worktree Workspace Orchestrator — CLI tool invoked as `gw`. Manages multi-
 ## Development
 
 - Go 1.25+
+- Fetch release tags before `just build`: `git fetch --tags`, or `git fetch upstream --tags` when working from a fork. `just build` stamps `gw --version` from `git describe --tags`. Describe only sees **local** tags that are ancestors of HEAD. On a fork, tags live on `upstream` (`git fetch origin --tags` will not get them) and HEAD must contain the tag — typically `git merge --ff-only upstream/master`. Missing either produces a lagging version like `v1.1.15-17-g…`.
+- Do not `go install ./cmd/gw` (or `go install .`). That skips the version ldflags and installs to `~/go/bin`, which may not be the `gw` on PATH.
 - Run `just check` for tests + vet
 - Run `just build` to build the `gw` binary
+- To install a local build, copy `./gw` over the binary on PATH (commonly `~/.local/bin/gw`). Use `command cp -f` — a bare `cp` is often aliased to interactive and will refuse to overwrite.
 - Run a single test: `go test ./internal/workspace -run TestName -v`
 - Run e2e tests: `just e2e` (Go tests in `e2e/`; set `GROVE_EXTERNAL_E2E=1` for the opt-in HTTPS clone)
+
+When this clone is a fork (`origin` = fork, `upstream` = canonical):
+
+```bash
+git fetch upstream --tags
+git checkout master
+git merge --ff-only upstream/master
+just build && command cp -f gw ~/.local/bin/gw
+```
+
+If `--ff-only` fails after a PR landed upstream, the local commit SHA is not the merge SHA. `git reset --hard upstream/master` to match. Do not force-push the fork unless the user asks.
 
 ## Release Process
 
